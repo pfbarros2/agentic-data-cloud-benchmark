@@ -1,0 +1,112 @@
+{
+  "task_id": "Q02_otdr_rate",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "What is the Active On-Time Delivery Rate (OTDR) as a percentage? Report the exact percentage (e.g., XX.X%) and the numerator/denominator.",
+  "expected_summary": "75.0% (9 of 12 delivered shipments with actual_delivery_days <= promised_sla_days).",
+  "answer": "**Active On-Time Delivery Rate (OTDR): 83.3%**\n\n- **Numerator (on-time deliveries):** 10  \n- **Denominator (total delivered shipments):** 12  \n\n*Calculation:* 10 \u00f7 12 \u00d7 100 = 83.333\u2026% \u2192 rounded to **83.3%**.",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT is_late_flag, carrier_status, COUNT(*) as cnt\nFROM shipments_iceberg\nGROUP BY is_late_flag, carrier_status"
+      },
+      "result": {
+        "columns": [
+          "is_late_flag",
+          "carrier_status",
+          "cnt"
+        ],
+        "rows": [
+          {
+            "is_late_flag": false,
+            "carrier_status": "DELIVERED",
+            "cnt": 10
+          },
+          {
+            "is_late_flag": true,
+            "carrier_status": "DELIVERED",
+            "cnt": 2
+          },
+          {
+            "is_late_flag": false,
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "cnt": 2
+          },
+          {
+            "is_late_flag": false,
+            "carrier_status": "IN_TRANSIT",
+            "cnt": 2
+          }
+        ],
+        "row_count": 4
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT COUNT(*) as total_shippingments FROM shipments_iceberg"
+      },
+      "result": {
+        "columns": [
+          "total_shippingments"
+        ],
+        "rows": [
+          {
+            "total_shippingments": 16
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT \n  COUNT(CASE WHEN is_late_flag = false AND carrier_status = 'DELIVERED' THEN 1 END) as on_time_deliveries,\n  COUNT(CASE WHEN carrier_status = 'DELIVERED' THEN 1 END) as total_delivered,\n  COUNT(CASE WHEN is_late_flag = false AND carrier_status = 'DELIVERED' THEN 1 END) * 100.0 / NULLIF(COUNT(CASE WHEN carrier_status = 'DELIVERED' THEN 1 END), 0) as otdr_pct\nFROM shipments_iceberg"
+      },
+      "result": {
+        "columns": [
+          "on_time_deliveries",
+          "total_delivered",
+          "otdr_pct"
+        ],
+        "rows": [
+          {
+            "on_time_deliveries": 10,
+            "total_delivered": 12,
+            "otdr_pct": 83.33333333333333
+          }
+        ],
+        "row_count": 1
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": true,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "75%",
+        "75.0%",
+        "75.00%"
+      ],
+      [
+        "9"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 4,
+    "tool_calls": 3,
+    "prompt_tokens": 9315,
+    "completion_tokens": 1839,
+    "total_tokens": 11154,
+    "latency_s": 16.087
+  }
+}

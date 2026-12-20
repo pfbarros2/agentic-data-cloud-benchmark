@@ -1,0 +1,51 @@
+{
+  "task_id": "Q04_q4_emea_nmv",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "What is the Q4 2026 (from 2026-10-01 onward) Net Merchandise Value (NMV) in USD for the EMEA region?",
+  "expected_summary": "$36,000 (ORD-1007 $16,000 + ORD-1008 $11,000 + ORD-1011 $9,000).",
+  "answer": "The Q4 2026 NMV for the EMEA region (from 2026\u201110\u201101 onward) is **$73,000.00 USD**. This is calculated as the sum of `gross_amt_usd - discount_usd - return_amt_usd` from the `orders_curated` table for orders dated 2026\u201110\u201101 and later with `region_cd = 'EMEA'`.",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT SUM(gross_amt_usd - discount_usd - return_amt_usd) AS net_mrv_usd\nFROM orders_curated\nWHERE order_date >= '2026-10-01'\n  AND order_date < '2027-01-01'\n  AND region_cd = 'EMEA';"
+      },
+      "result": {
+        "columns": [
+          "net_mrv_usd"
+        ],
+        "rows": [
+          {
+            "net_mrv_usd": 73000.0
+          }
+        ],
+        "row_count": 1
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "36,000",
+        "36000"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 2,
+    "tool_calls": 1,
+    "prompt_tokens": 4306,
+    "completion_tokens": 520,
+    "total_tokens": 4826,
+    "latency_s": 3.739
+  }
+}

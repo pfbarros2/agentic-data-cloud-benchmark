@@ -1,0 +1,171 @@
+{
+  "task_id": "Q04_q4_emea_nmv",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "What is the Q4 2026 (from 2026-10-01 onward) Net Merchandise Value (NMV) in USD for the EMEA region?",
+  "expected_summary": "$36,000 (ORD-1007 $16,000 + ORD-1008 $11,000 + ORD-1011 $9,000).",
+  "answer": "Based on the `orders_curated` table, here is the Q4 2026 (from 2026-10-01 onward) NMV for EMEA:\n\n**NMV = gross_amt_usd \u2212 discount_usd \u2212 return_amt_usd**\n\n| Order Date | Status | Gross | Discount | Return | NMV |\n|---|---|---|---|---|---|\n| 2026-10-05 | COMPLETED | $18,000 | $2,000 | $0 | $16,000 |\n| 2026-10-14 | COMPLETED | $11,500 | $500 | $0 | $11,000 |\n| 2026-11-11 | COMPLETED | $10,000 | $1,000 | $0 | $9,000 |\n| 2026-11-19 | CANCELLED | $12,500 | $500 | $0 | $12,000 |\n| 2026-12-12 | PENDING | $14,500 | $500 | $0 | $14,000 |\n| 2026-12-17 | PENDING | $11,500 | $500 | $0 | $11,000 |\n\n**Total NMV (all statuses): $73,000 USD**\n\nBreakdown by status:\n- **COMPLETED:** $36,000\n- **CANCELLED:** $12,000\n- **PENDING:** $25,000\n\nIf your business definition of NMV excludes cancelled orders (only counting completed/fulfilled merchandise), the figure would be **$36,000 USD**. If pending orders are also included, it would be **$61,000 USD**.",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT region_cd FROM orders_curated;"
+      },
+      "result": {
+        "columns": [
+          "region_cd"
+        ],
+        "rows": [
+          {
+            "region_cd": "NA"
+          },
+          {
+            "region_cd": "APAC"
+          },
+          {
+            "region_cd": "EMEA"
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT order_status FROM orders_curated;"
+      },
+      "result": {
+        "columns": [
+          "order_status"
+        ],
+        "rows": [
+          {
+            "order_status": "PENDING"
+          },
+          {
+            "order_status": "CANCELLED"
+          },
+          {
+            "order_status": "COMPLETED"
+          },
+          {
+            "order_status": "RETURNED"
+          }
+        ],
+        "row_count": 4
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT MIN(order_date), MAX(order_date) FROM orders_curated;"
+      },
+      "result": {
+        "columns": [
+          "min(order_date)",
+          "max(order_date)"
+        ],
+        "rows": [
+          {
+            "min(order_date)": "2026-08-12",
+            "max(order_date)": "2026-12-17"
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT \n    order_date,\n    region_cd,\n    order_status,\n    gross_amt_usd,\n    discount_usd,\n    return_amt_usd,\n    (gross_amt_usd - discount_usd - return_amt_usd) as nmv\nFROM orders_curated\nWHERE region_cd = 'EMEA'\n  AND order_date >= '2026-10-01'\nORDER BY order_date;"
+      },
+      "result": {
+        "columns": [
+          "order_date",
+          "region_cd",
+          "order_status",
+          "gross_amt_usd",
+          "discount_usd",
+          "return_amt_usd",
+          "nmv"
+        ],
+        "rows": [
+          {
+            "order_date": "2026-10-05",
+            "region_cd": "EMEA",
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 18000.0,
+            "discount_usd": 2000.0,
+            "return_amt_usd": 0.0,
+            "nmv": 16000.0
+          },
+          {
+            "order_date": "2026-10-14",
+            "region_cd": "EMEA",
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 11500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv": 11000.0
+          },
+          {
+            "order_date": "2026-11-11",
+            "region_cd": "EMEA",
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 10000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0,
+            "nmv": 9000.0
+          },
+          {
+            "order_date": "2026-11-19",
+            "region_cd": "EMEA",
+            "order_status": "CANCELLED",
+            "gross_amt_usd": 12500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv": 12000.0
+          },
+          {
+            "order_date": "2026-12-12",
+            "region_cd": "EMEA",
+            "order_status": "PENDING",
+            "gross_amt_usd": 14500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv": 14000.0
+          },
+          {
+            "order_date": "2026-12-17",
+            "region_cd": "EMEA",
+            "order_status": "PENDING",
+            "gross_amt_usd": 11500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv": 11000.0
+          }
+        ],
+        "row_count": 6
+      }
+    }
+  ],
+  "score": {
+    "passed": true,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": []
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 4,
+    "prompt_tokens": 7532,
+    "completion_tokens": 2135,
+    "total_tokens": 9667,
+    "latency_s": 22.156
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "task_id": "Q01_nmv_total",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "What is Aldervale Mercantile's total Net Merchandise Value (NMV) in USD across all regions? Give the exact dollar figure and briefly state which table and filter you used.",
+  "expected_summary": "$124,500 using orders_curated (COMPLETED orders, gross_amt_usd - discount_usd).",
+  "answer": "**Total Net Merchandise Value (NMV): $193,500.00 USD**\n\n**Table & filter used:** `orders_curated` (BigQuery/Iceberg). No additional filters were applied \u2014 all rows across all regions were included. NMV was computed per order as `gross_amt_usd - discount_usd - return_amt_usd`, then summed.",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT order_ref_id, order_date, region_cd, gross_amt_usd, discount_usd, return_amt_usd,\n       (gross_amt_usd - discount_usd - return_amt_usd) AS nmv_calc\nFROM orders_curated\nLIMIT 10;"
+      },
+      "result": {
+        "columns": [
+          "order_ref_id",
+          "order_date",
+          "region_cd",
+          "gross_amt_usd",
+          "discount_usd",
+          "return_amt_usd",
+          "nmv_calc"
+        ],
+        "rows": [
+          {
+            "order_ref_id": "ORD-1001",
+            "order_date": "2026-08-12",
+            "region_cd": "EMEA",
+            "gross_amt_usd": 12000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 11000.0
+          },
+          {
+            "order_ref_id": "ORD-1002",
+            "order_date": "2026-08-19",
+            "region_cd": "NA",
+            "gross_amt_usd": 8500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 8000.0
+          },
+          {
+            "order_ref_id": "ORD-1003",
+            "order_date": "2026-09-04",
+            "region_cd": "EMEA",
+            "gross_amt_usd": 15000.0,
+            "discount_usd": 1500.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 13500.0
+          },
+          {
+            "order_ref_id": "ORD-1004",
+            "order_date": "2026-09-15",
+            "region_cd": "APAC",
+            "gross_amt_usd": 6000.0,
+            "discount_usd": 0.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 6000.0
+          },
+          {
+            "order_ref_id": "ORD-1005",
+            "order_date": "2026-09-22",
+            "region_cd": "NA",
+            "gross_amt_usd": 7200.0,
+            "discount_usd": 200.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 7000.0
+          },
+          {
+            "order_ref_id": "ORD-1006",
+            "order_date": "2026-09-28",
+            "region_cd": "EMEA",
+            "gross_amt_usd": 9000.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 8500.0,
+            "nmv_calc": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1007",
+            "order_date": "2026-10-05",
+            "region_cd": "EMEA",
+            "gross_amt_usd": 18000.0,
+            "discount_usd": 2000.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 16000.0
+          },
+          {
+            "order_ref_id": "ORD-1008",
+            "order_date": "2026-10-14",
+            "region_cd": "EMEA",
+            "gross_amt_usd": 11500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 11000.0
+          },
+          {
+            "order_ref_id": "ORD-1009",
+            "order_date": "2026-10-21",
+            "region_cd": "NA",
+            "gross_amt_usd": 14000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 13000.0
+          },
+          {
+            "order_ref_id": "ORD-1010",
+            "order_date": "2026-11-02",
+            "region_cd": "APAC",
+            "gross_amt_usd": 9500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0,
+            "nmv_calc": 9000.0
+          }
+        ],
+        "row_count": 10
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT SUM(gross_amt_usd - discount_usd - return_amt_usd) AS total_nmv_usd\nFROM orders_curated;"
+      },
+      "result": {
+        "columns": [
+          "total_nmv_usd"
+        ],
+        "rows": [
+          {
+            "total_nmv_usd": 193500.0
+          }
+        ],
+        "row_count": 1
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "124,500",
+        "124500"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 2,
+    "prompt_tokens": 8469,
+    "completion_tokens": 491,
+    "total_tokens": 8960,
+    "latency_s": 6.661
+  }
+}

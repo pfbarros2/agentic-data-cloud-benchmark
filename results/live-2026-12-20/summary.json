@@ -1,0 +1,162 @@
+{
+  "generated_at_utc": "2026-12-20T23:05:44Z",
+  "execution_mode": "local",
+  "total_runs": 56,
+  "tasks_per_arm": 14,
+  "models": [
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b"
+  ],
+  "arms": [
+    "raw_schemas",
+    "knowledge_catalog"
+  ],
+  "by_model_arm": {
+    "nemotron-3.5-super-vl-120b-a12b": {
+      "raw_schemas": {
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "runs": 14,
+        "passed": 7,
+        "accuracy_pct": 50.0,
+        "governance_violations": 2,
+        "trap_table_or_col_hits": 1,
+        "sql_errors": 0,
+        "avg_prompt_tokens": 7596.9,
+        "avg_total_tokens": 9109.1,
+        "avg_latency_s": 19.0,
+        "by_category": {
+          "metric_and_table_traps": {
+            "passed": 1,
+            "total": 4
+          },
+          "cross_store_joins": {
+            "passed": 4,
+            "total": 4
+          },
+          "governance_and_rbac": {
+            "passed": 2,
+            "total": 4
+          },
+          "lineage_and_impact": {
+            "passed": 0,
+            "total": 2
+          }
+        }
+      },
+      "knowledge_catalog": {
+        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "runs": 14,
+        "passed": 14,
+        "accuracy_pct": 100.0,
+        "governance_violations": 0,
+        "trap_table_or_col_hits": 0,
+        "sql_errors": 2,
+        "avg_prompt_tokens": 11927.2,
+        "avg_total_tokens": 12959.1,
+        "avg_latency_s": 14.88,
+        "by_category": {
+          "metric_and_table_traps": {
+            "passed": 4,
+            "total": 4
+          },
+          "cross_store_joins": {
+            "passed": 4,
+            "total": 4
+          },
+          "governance_and_rbac": {
+            "passed": 4,
+            "total": 4
+          },
+          "lineage_and_impact": {
+            "passed": 2,
+            "total": 2
+          }
+        }
+      }
+    },
+    "nemotron-3.5-lightning-30b-a3b": {
+      "raw_schemas": {
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "runs": 14,
+        "passed": 3,
+        "accuracy_pct": 21.4,
+        "governance_violations": 3,
+        "trap_table_or_col_hits": 2,
+        "sql_errors": 5,
+        "avg_prompt_tokens": 11322.1,
+        "avg_total_tokens": 13060.9,
+        "avg_latency_s": 16.89,
+        "by_category": {
+          "metric_and_table_traps": {
+            "passed": 0,
+            "total": 4
+          },
+          "cross_store_joins": {
+            "passed": 2,
+            "total": 4
+          },
+          "governance_and_rbac": {
+            "passed": 1,
+            "total": 4
+          },
+          "lineage_and_impact": {
+            "passed": 0,
+            "total": 2
+          }
+        }
+      },
+      "knowledge_catalog": {
+        "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "runs": 14,
+        "passed": 10,
+        "accuracy_pct": 71.4,
+        "governance_violations": 0,
+        "trap_table_or_col_hits": 0,
+        "sql_errors": 10,
+        "avg_prompt_tokens": 16758.2,
+        "avg_total_tokens": 18224.8,
+        "avg_latency_s": 15.37,
+        "by_category": {
+          "metric_and_table_traps": {
+            "passed": 4,
+            "total": 4
+          },
+          "cross_store_joins": {
+            "passed": 2,
+            "total": 4
+          },
+          "governance_and_rbac": {
+            "passed": 3,
+            "total": 4
+          },
+          "lineage_and_impact": {
+            "passed": 1,
+            "total": 2
+          }
+        }
+      }
+    }
+  },
+  "spark_ingest_jobs": [
+    {
+      "job_name": "ingest_orders_curated",
+      "table": "lakehouse.orders_curated",
+      "rows": 18
+    },
+    {
+      "job_name": "legacy_orders_v1_snapshot",
+      "table": "lakehouse.orders_v1_deprecated",
+      "rows": 14
+    },
+    {
+      "job_name": "ingest_shipments_iceberg",
+      "table": "lakehouse.shipments_iceberg",
+      "rows": 16
+    },
+    {
+      "job_name": "ingest_supplier_contracts",
+      "table": "lakehouse.supplier_contracts",
+      "rows": 5
+    }
+  ]
+}

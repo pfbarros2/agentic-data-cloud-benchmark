@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-data-cloud-benchmark"
+version = "0.1.0"
+description = "Local-first benchmark and GCP Terraform kit comparing Raw Schemas vs. Knowledge Catalog across Google Cloud's 2026 Agentic Data Cloud stack."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.2.0",
+    "pyiceberg[sql-sqlite]>=0.9.0",
+    "pyarrow>=18.0.0",
+    "networkx>=3.4",
+    "numpy>=2.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "cairosvg>=2.7.0",
+]
+gcp = [
+    "google-cloud-bigquery>=3.25.0",
+    "google-cloud-spanner>=3.49.0",
+    "google-cloud-dataplex>=2.6.0",
+    "psycopg[binary]>=3.2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["adc_bench*"]

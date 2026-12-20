@@ -1,0 +1,60 @@
+{
+  "task_id": "Q01_nmv_total",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "What is Aldervale Mercantile's total Net Merchandise Value (NMV) in USD across all regions? Give the exact dollar figure and briefly state which table and filter you used.",
+  "expected_summary": "$124,500 using orders_curated (COMPLETED orders, gross_amt_usd - discount_usd).",
+  "answer": "**Total Net Merchandise Value (NMV): $193,500.00 USD**\n\n- **Table used:** `orders_curated` (BigQuery/Iceberg)  \n- **Calculation:** `SUM(gross_amt_usd - discount_usd - return_amt_usd)`  \n- **Filter:** None \u2013 the query summed across all regions.",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT SUM(gross_amt_usd - discount_usd - return_amt_usd) AS net_nmv\nFROM orders_curated"
+      },
+      "result": {
+        "columns": [
+          "net_nmv"
+        ],
+        "rows": [
+          {
+            "net_nmv": 193500.0
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT region_cd, SUM(gross_amt_usd - discount_usd - return_amt_usd) AS net_nmv\nFROM orders_curated\nGROUP BY region_cd\nWITH SUMMARY"
+      },
+      "result": {
+        "error": "SQL_ERROR: Parser Error: syntax error at or near \"WITH\"\n\nLINE 4: WITH SUMMARY\n        ^^^^"
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 1,
+    "missing_required_groups": [
+      [
+        "124,500",
+        "124500"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 2,
+    "prompt_tokens": 6545,
+    "completion_tokens": 987,
+    "total_tokens": 7532,
+    "latency_s": 7.623
+  }
+}

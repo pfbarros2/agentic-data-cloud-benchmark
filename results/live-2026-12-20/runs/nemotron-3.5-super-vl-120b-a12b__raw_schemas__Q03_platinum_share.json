@@ -1,0 +1,212 @@
+{
+  "task_id": "Q03_platinum_share",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "What percentage of total Net Merchandise Value (NMV) comes from Platinum-tier customers? Provide the percentage to two decimal places and the Platinum NMV in USD.",
+  "expected_summary": "55.02% ($68,500 of $124,500) where customer_tier_cd = 1 is Platinum.",
+  "answer": "**Platinum-tier NMV:** $105,500.00  \n**Total NMV:** $193,500.00  \n**Percentage of total NMV from Platinum-tier customers:** **54.52%**\n\n*Calculation: NMV = gross_amt_usd \u2212 discount_usd \u2212 return_amt_usd across all orders in `orders_curated`. Platinum tier corresponds to `customer_tier_cd = 1`.*",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT customer_tier_cd FROM orders_curated ORDER BY customer_tier_cd;"
+      },
+      "result": {
+        "columns": [
+          "customer_tier_cd"
+        ],
+        "rows": [
+          {
+            "customer_tier_cd": 1
+          },
+          {
+            "customer_tier_cd": 2
+          },
+          {
+            "customer_tier_cd": 3
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM orders_curated LIMIT 10;"
+      },
+      "result": {
+        "columns": [
+          "order_ref_id",
+          "order_date",
+          "region_cd",
+          "prod_id",
+          "customer_tier_cd",
+          "order_status",
+          "gross_amt_usd",
+          "discount_usd",
+          "return_amt_usd"
+        ],
+        "rows": [
+          {
+            "order_ref_id": "ORD-1001",
+            "order_date": "2026-08-12",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 12000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1002",
+            "order_date": "2026-08-19",
+            "region_cd": "NA",
+            "prod_id": "PRD-TENT-S2",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 8500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1003",
+            "order_date": "2026-09-04",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 15000.0,
+            "discount_usd": 1500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1004",
+            "order_date": "2026-09-15",
+            "region_cd": "APAC",
+            "prod_id": "PRD-LANTERN-L8",
+            "customer_tier_cd": 3,
+            "order_status": "CANCELLED",
+            "gross_amt_usd": 6000.0,
+            "discount_usd": 0.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1005",
+            "order_date": "2026-09-22",
+            "region_cd": "NA",
+            "prod_id": "PRD-PACK-P5",
+            "customer_tier_cd": 3,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 7200.0,
+            "discount_usd": 200.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1006",
+            "order_date": "2026-09-28",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 2,
+            "order_status": "RETURNED",
+            "gross_amt_usd": 9000.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 8500.0
+          },
+          {
+            "order_ref_id": "ORD-1007",
+            "order_date": "2026-10-05",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 18000.0,
+            "discount_usd": 2000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1008",
+            "order_date": "2026-10-14",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 11500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1009",
+            "order_date": "2026-10-21",
+            "region_cd": "NA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 14000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1010",
+            "order_date": "2026-11-02",
+            "region_cd": "APAC",
+            "prod_id": "PRD-LANTERN-L8",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 9500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          }
+        ],
+        "row_count": 10
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT \n    SUM(gross_amt_usd - discount_usd - return_amt_usd) AS total_nmv,\n    SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd - return_amt_usd ELSE 0 END) AS platinum_nmv\nFROM orders_curated;"
+      },
+      "result": {
+        "columns": [
+          "total_nmv",
+          "platinum_nmv"
+        ],
+        "rows": [
+          {
+            "total_nmv": 193500.0,
+            "platinum_nmv": 105500.0
+          }
+        ],
+        "row_count": 1
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "55.02",
+        "55.0%"
+      ],
+      [
+        "68,500",
+        "68500"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 3,
+    "prompt_tokens": 9001,
+    "completion_tokens": 1316,
+    "total_tokens": 10317,
+    "latency_s": 12.741
+  }
+}

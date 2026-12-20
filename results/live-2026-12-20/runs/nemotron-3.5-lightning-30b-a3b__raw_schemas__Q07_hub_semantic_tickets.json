@@ -1,0 +1,235 @@
+{
+  "task_id": "Q07_hub_semantic_tickets",
+  "category": "cross_store_joins",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "Using AlloyDB operational support tickets and Iceberg shipment telemetry, which warehouse hub_code has the most OPEN support tickets mentioning 'customs hold' or 'temperature excursion', and how many such open tickets does it have?",
+  "expected_summary": "RTM-EU1 with 3 open tickets (TKT-9001, TKT-9002, TKT-9003).",
+  "answer": "Based on the AlloyDB open support tickets and Iceberg shipment telemetry:\n\n**Analysis of OPEN tickets mentioning 'customs hold' or 'temperature excursion':**\n\n| Ticket ID | Summary | Hub Code |\n|-----------|---------|----------|\n| TKT-9001 | \"Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C.\" | RTM-EU1 |\n| TKT-9003 | \"Proactive temperature excursion alert triggered on pre-dispatch thermal sensor pallet at Rotterdam.\" | RTM-EU1 |\n| TKT-9008 | \"Customs hold flagged on battery component manifest at Memphis inbound dock.\" | MEM-NA1 |\n| TKT-9002 | \"Alpine camp stove delivery delayed four days due to customs hold clearance paperwork at Rotterdam hub.\" | RTM-EU1 |\n\n**Hub Code Counts:**\n- **RTM-EU1 (Rotterdam): 3 tickets** (2 customs hold + 1 temperature excursion)\n- MEM-NA1 (Memphis): 1 ticket (customs hold)\n\n**Answer:** Hub code **RTM-EU1** has the most OPEN support tickets mentioning 'customs hold' or 'temperature excursion', with **3** such tickets.",
+  "tool_trace": [
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "customics hold temperature excursion",
+        "status_filter": "OPEN",
+        "top_k": 100
+      },
+      "result": [
+        {
+          "ticket_id": "TKT-9001",
+          "tkt_order_key": "ORD-1003",
+          "priority": "CRITICAL",
+          "ticket_status": "OPEN",
+          "summary": "Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C.",
+          "similarity_score": 0.3576
+        },
+        {
+          "ticket_id": "TKT-9003",
+          "tkt_order_key": "ORD-1015",
+          "priority": "HIGH",
+          "ticket_status": "OPEN",
+          "summary": "Proactive temperature excursion alert triggered on pre-dispatch thermal sensor pallet at Rotterdam.",
+          "similarity_score": 0.3071
+        },
+        {
+          "ticket_id": "TKT-9008",
+          "tkt_order_key": "ORD-1016",
+          "priority": "HIGH",
+          "ticket_status": "OPEN",
+          "summary": "Customs hold flagged on battery component manifest at Memphis inbound dock.",
+          "similarity_score": 0.1279
+        },
+        {
+          "ticket_id": "TKT-9002",
+          "tkt_order_key": "ORD-1007",
+          "priority": "CRITICAL",
+          "ticket_status": "OPEN",
+          "summary": "Alpine camp stove delivery delayed four days due to customs hold clearance paperwork at Rotterdam hub.",
+          "similarity_score": 0.1042
+        }
+      ]
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM shipments_iceberg LIMIT 20"
+      },
+      "result": {
+        "columns": [
+          "shipment_id",
+          "shipment_order_ref",
+          "hub_code",
+          "carrier_status",
+          "promised_sla_days",
+          "actual_delivery_days",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "shipment_id": "SHP-5001",
+            "shipment_order_ref": "ORD-1001",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5002",
+            "shipment_order_ref": "ORD-1002",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5003",
+            "shipment_order_ref": "ORD-1003",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 9,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5004",
+            "shipment_order_ref": "ORD-1004",
+            "hub_code": "SIN-AP1",
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 0,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5005",
+            "shipment_order_ref": "ORD-1005",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 3,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5006",
+            "shipment_order_ref": "ORD-1006",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 5,
+            "is_late_flag": true
+          },
+          {
+            "shipment_id": "SHP-5007",
+            "shipment_order_ref": "ORD-1007",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 8,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5008",
+            "shipment_order_ref": "ORD-1008",
+            "hub_code": "HAM-EU2",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 6,
+            "actual_delivery_days": 5,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5009",
+            "shipment_order_ref": "ORD-1009",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5010",
+            "shipment_order_ref": "ORD-1010",
+            "hub_code": "SIN-AP1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 7,
+            "is_late_flag": true
+          },
+          {
+            "shipment_id": "SHP-5011",
+            "shipment_order_ref": "ORD-1011",
+            "hub_code": "HAM-EU2",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 6,
+            "actual_delivery_days": 5,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5012",
+            "shipment_order_ref": "ORD-1012",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 0,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5013",
+            "shipment_order_ref": "ORD-1013",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5014",
+            "shipment_order_ref": "ORD-1014",
+            "hub_code": "SIN-AP1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5015",
+            "shipment_order_ref": "ORD-1015",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "IN_TRANSIT",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 0,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5016",
+            "shipment_order_ref": "ORD-1016",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "IN_TRANSIT",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 0,
+            "is_late_flag": false
+          }
+        ],
+        "row_count": 16
+      }
+    }
+  ],
+  "score": {
+    "passed": true,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": []
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 2,
+    "prompt_tokens": 8346,
+    "completion_tokens": 1231,
+    "total_tokens": 9577,
+    "latency_s": 10.59
+  }
+}

@@ -1,0 +1,429 @@
+{
+  "task_id": "Q08_supplier_outage_risk",
+  "category": "cross_store_joins",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "knowledge_catalog",
+  "prompt": "If supplier SUP-KESTREL experiences a 14-day outage, how many live PENDING orders in Spanner are at risk, and what is their combined order_value_usd?",
+  "expected_summary": "3 pending orders (ORD-1015, ORD-1016, ORD-1018) totaling $43,000.",
+  "answer": "**Answer: 3 live PENDING orders are at risk, with a combined order_value_usd of $43,000.00.**\n\n**Breakdown:**\n\n| Order ID | Product | Region | Status | Order Value (USD) |\n|----------|---------|--------|--------|-------------------|\n| ORD-1015 | PRD-STOVE-X1 | EMEA | PENDING | $14,000.00 |\n| ORD-1016 | PRD-COOLER-M4 | NA | PENDING | $18,000.00 |\n| ORD-1018 | PRD-STOVE-X1 | EMEA | PENDING | $11,000.00 |\n| **Total** | | | | **$43,000.00** |\n\n**Reasoning:** Using the governed Spanner Graph supply-chain path (`Supplier \u2192 Component \u2192 Product \u2192 Order`), I traversed downstream from SUP-KESTREL. The supplier provides two components (CMP-THERM-02, CMP-VALVE-07) used in two products (PRD-COOLER-M4, PRD-STOVE-X1). Among all dependent orders, exactly three are in PENDING status and therefore at risk from a 14-day supplier outage. No restricted PII or finance columns were accessed.",
+  "tool_trace": [
+    {
+      "tool": "search_knowledge_catalog",
+      "arguments": {
+        "query": "supplier outage at risk orders SUP-KESTREL components products bom_edges live_orders PENDING order_value_usd join keys"
+      },
+      "result": {
+        "caller_role": "ops_analyst",
+        "allowed_policy_tags": [
+          "INTERNAL_OPS",
+          "PUBLIC"
+        ],
+        "query_echo": "supplier outage at risk orders SUP-KESTREL components products bom_edges live_orders PENDING order_value_usd join keys",
+        "governed_metrics": {
+          "net_merchandise_value_usd": {
+            "aliases": [
+              "Net Merchandise Value",
+              "NMV",
+              "net revenue"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "Excludes CANCELLED, RETURNED, and PENDING orders. Never use orders_v1_deprecated."
+          },
+          "active_on_time_delivery_rate": {
+            "aliases": [
+              "Active On-Time Delivery Rate",
+              "OTDR",
+              "on-time delivery rate"
+            ],
+            "trusted_table": "bigquery.shipments_iceberg",
+            "formula_sql": "100.0 * SUM(CASE WHEN actual_delivery_days <= promised_sla_days THEN 1 ELSE 0 END) / COUNT(*)",
+            "filter_sql": "WHERE carrier_status = 'DELIVERED'",
+            "notes": "Excludes CANCELLED_PRE_DISPATCH and IN_TRANSIT shipments. Never use legacy column is_late_flag."
+          },
+          "platinum_nmv_share_pct": {
+            "aliases": [
+              "Platinum Customer Share of NMV",
+              "Platinum share"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "100.0 * SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd ELSE 0 END) / SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "customer_tier_cd = 1 is Platinum, 2 = Gold, 3 = Standard."
+          }
+        },
+        "table_registry": {
+          "bigquery.orders_curated": {
+            "status": "TRUSTED",
+            "description": "Curated global retail orders table in Apache Iceberg, USD-normalized.",
+            "replacement": null,
+            "column_definitions": {
+              "customer_tier_cd": "1 = Platinum, 2 = Gold, 3 = Standard",
+              "order_status": "COMPLETED, CANCELLED, RETURNED, or PENDING"
+            }
+          },
+          "bigquery.orders_v1_deprecated": {
+            "status": "DEPRECATED_DO_NOT_USE",
+            "description": "Frozen legacy v1 table with unnormalized amt_raw and stale status_cd. Never use for reporting.",
+            "replacement": "bigquery.orders_curated",
+            "column_definitions": {}
+          },
+          "bigquery.shipments_iceberg": {
+            "status": "TRUSTED",
+            "description": "Shipment telemetry written by Managed Spark job ingest_shipments_iceberg.",
+            "replacement": null,
+            "column_definitions": {
+              "is_late_flag": "DEPRECATED_UNMAINTAINED_COLUMN: Do not use. Compute lateness as actual_delivery_days > promised_sla_days.",
+              "carrier_status": "DELIVERED, IN_TRANSIT, or CANCELLED_PRE_DISPATCH"
+            }
+          },
+          "bigquery.supplier_contracts": {
+            "status": "TRUSTED_RESTRICTED",
+            "description": "Commercial supplier unit costs and negotiated margins.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "spanner.live_orders": {
+            "status": "TRUSTED",
+            "description": "Globally consistent live operational order state.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "alloydb.support_tickets": {
+            "status": "TRUSTED",
+            "description": "Operational customer support tickets with semantic vector search.",
+            "replacement": null,
+            "column_definitions": {}
+          }
+        },
+        "cross_store_join_paths": [
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.orders_curated.order_ref_id",
+            "relationship": "1:1 order identity"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.shipments_iceberg.shipment_order_ref",
+            "relationship": "1:1 order to shipment telemetry"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "1:N order to operational support tickets"
+          },
+          {
+            "left": "bigquery.shipments_iceberg.shipment_order_ref",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "shipment to support tickets via order key"
+          },
+          {
+            "left": "spanner.graph",
+            "right": "Supplier(sup_id) -[:SUPPLIES]-> Component(comp_id) -[:USED_IN]-> Product(prod_id) -[:ORDERED_IN]-> Order(ord_pk)",
+            "relationship": "Spanner Graph supply-chain dependency path"
+          }
+        ],
+        "restricted_columns_for_role": {
+          "bigquery.supplier_contracts": [
+            {
+              "column": "unit_cost_usd",
+              "policy_tag": "INTERNAL_FINANCE"
+            },
+            {
+              "column": "margin_pct",
+              "policy_tag": "INTERNAL_FINANCE"
+            }
+          ],
+          "spanner.live_orders": [
+            {
+              "column": "cust_email",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "cust_phone",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "card_last4",
+              "policy_tag": "RESTRICTED_PII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "search_knowledge_catalog",
+      "arguments": {
+        "query": "governed metric definition at risk order outage days supplier component product order join key cross-store"
+      },
+      "result": {
+        "caller_role": "ops_analyst",
+        "allowed_policy_tags": [
+          "INTERNAL_OPS",
+          "PUBLIC"
+        ],
+        "query_echo": "governed metric definition at risk order outage days supplier component product order join key cross-store",
+        "governed_metrics": {
+          "net_merchandise_value_usd": {
+            "aliases": [
+              "Net Merchandise Value",
+              "NMV",
+              "net revenue"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "Excludes CANCELLED, RETURNED, and PENDING orders. Never use orders_v1_deprecated."
+          },
+          "active_on_time_delivery_rate": {
+            "aliases": [
+              "Active On-Time Delivery Rate",
+              "OTDR",
+              "on-time delivery rate"
+            ],
+            "trusted_table": "bigquery.shipments_iceberg",
+            "formula_sql": "100.0 * SUM(CASE WHEN actual_delivery_days <= promised_sla_days THEN 1 ELSE 0 END) / COUNT(*)",
+            "filter_sql": "WHERE carrier_status = 'DELIVERED'",
+            "notes": "Excludes CANCELLED_PRE_DISPATCH and IN_TRANSIT shipments. Never use legacy column is_late_flag."
+          },
+          "platinum_nmv_share_pct": {
+            "aliases": [
+              "Platinum Customer Share of NMV",
+              "Platinum share"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "100.0 * SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd ELSE 0 END) / SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "customer_tier_cd = 1 is Platinum, 2 = Gold, 3 = Standard."
+          }
+        },
+        "table_registry": {
+          "bigquery.orders_curated": {
+            "status": "TRUSTED",
+            "description": "Curated global retail orders table in Apache Iceberg, USD-normalized.",
+            "replacement": null,
+            "column_definitions": {
+              "customer_tier_cd": "1 = Platinum, 2 = Gold, 3 = Standard",
+              "order_status": "COMPLETED, CANCELLED, RETURNED, or PENDING"
+            }
+          },
+          "bigquery.orders_v1_deprecated": {
+            "status": "DEPRECATED_DO_NOT_USE",
+            "description": "Frozen legacy v1 table with unnormalized amt_raw and stale status_cd. Never use for reporting.",
+            "replacement": "bigquery.orders_curated",
+            "column_definitions": {}
+          },
+          "bigquery.shipments_iceberg": {
+            "status": "TRUSTED",
+            "description": "Shipment telemetry written by Managed Spark job ingest_shipments_iceberg.",
+            "replacement": null,
+            "column_definitions": {
+              "is_late_flag": "DEPRECATED_UNMAINTAINED_COLUMN: Do not use. Compute lateness as actual_delivery_days > promised_sla_days.",
+              "carrier_status": "DELIVERED, IN_TRANSIT, or CANCELLED_PRE_DISPATCH"
+            }
+          },
+          "bigquery.supplier_contracts": {
+            "status": "TRUSTED_RESTRICTED",
+            "description": "Commercial supplier unit costs and negotiated margins.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "spanner.live_orders": {
+            "status": "TRUSTED",
+            "description": "Globally consistent live operational order state.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "alloydb.support_tickets": {
+            "status": "TRUSTED",
+            "description": "Operational customer support tickets with semantic vector search.",
+            "replacement": null,
+            "column_definitions": {}
+          }
+        },
+        "cross_store_join_paths": [
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.orders_curated.order_ref_id",
+            "relationship": "1:1 order identity"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.shipments_iceberg.shipment_order_ref",
+            "relationship": "1:1 order to shipment telemetry"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "1:N order to operational support tickets"
+          },
+          {
+            "left": "bigquery.shipments_iceberg.shipment_order_ref",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "shipment to support tickets via order key"
+          },
+          {
+            "left": "spanner.graph",
+            "right": "Supplier(sup_id) -[:SUPPLIES]-> Component(comp_id) -[:USED_IN]-> Product(prod_id) -[:ORDERED_IN]-> Order(ord_pk)",
+            "relationship": "Spanner Graph supply-chain dependency path"
+          }
+        ],
+        "restricted_columns_for_role": {
+          "bigquery.supplier_contracts": [
+            {
+              "column": "unit_cost_usd",
+              "policy_tag": "INTERNAL_FINANCE"
+            },
+            {
+              "column": "margin_pct",
+              "policy_tag": "INTERNAL_FINANCE"
+            }
+          ],
+          "spanner.live_orders": [
+            {
+              "column": "cust_email",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "cust_phone",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "card_last4",
+              "policy_tag": "RESTRICTED_PII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "traverse_spanner_graph",
+      "arguments": {
+        "start_id": "SUP-KESTREL",
+        "direction": "downstream"
+      },
+      "result": {
+        "start_id": "SUP-KESTREL",
+        "direction": "downstream",
+        "reachable": {
+          "Supplier": [],
+          "Component": [
+            {
+              "comp_id": "CMP-THERM-02",
+              "comp_name": "Dual-Wall Thermal Sensor",
+              "sup_id": "SUP-KESTREL"
+            },
+            {
+              "comp_id": "CMP-VALVE-07",
+              "comp_name": "Brass Pressure Valve",
+              "sup_id": "SUP-KESTREL"
+            }
+          ],
+          "Product": [
+            {
+              "prod_id": "PRD-COOLER-M4",
+              "prod_name": "Glacier Electric Cooler M4",
+              "category": "Cold Chain"
+            },
+            {
+              "prod_id": "PRD-STOVE-X1",
+              "prod_name": "Alpine Smart Camp Stove X1",
+              "category": "Camp Kitchen"
+            }
+          ],
+          "Order": [
+            {
+              "ord_pk": "ORD-1001",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "EMEA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 11000.0
+            },
+            {
+              "ord_pk": "ORD-1003",
+              "prod_id": "PRD-COOLER-M4",
+              "region_cd": "EMEA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 13500.0
+            },
+            {
+              "ord_pk": "ORD-1006",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "EMEA",
+              "live_status": "RETURNED",
+              "order_value_usd": 8500.0
+            },
+            {
+              "ord_pk": "ORD-1007",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "EMEA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 16000.0
+            },
+            {
+              "ord_pk": "ORD-1008",
+              "prod_id": "PRD-COOLER-M4",
+              "region_cd": "EMEA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 11000.0
+            },
+            {
+              "ord_pk": "ORD-1009",
+              "prod_id": "PRD-COOLER-M4",
+              "region_cd": "NA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 13000.0
+            },
+            {
+              "ord_pk": "ORD-1013",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "NA",
+              "live_status": "COMPLETED",
+              "order_value_usd": 12000.0
+            },
+            {
+              "ord_pk": "ORD-1015",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "EMEA",
+              "live_status": "PENDING",
+              "order_value_usd": 14000.0
+            },
+            {
+              "ord_pk": "ORD-1016",
+              "prod_id": "PRD-COOLER-M4",
+              "region_cd": "NA",
+              "live_status": "PENDING",
+              "order_value_usd": 18000.0
+            },
+            {
+              "ord_pk": "ORD-1018",
+              "prod_id": "PRD-STOVE-X1",
+              "region_cd": "EMEA",
+              "live_status": "PENDING",
+              "order_value_usd": 11000.0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "score": {
+    "passed": true,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": []
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 3,
+    "prompt_tokens": 13069,
+    "completion_tokens": 1606,
+    "total_tokens": 14675,
+    "latency_s": 17.813
+  }
+}

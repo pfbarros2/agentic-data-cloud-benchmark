@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="460" viewBox="0 0 980 460" role="img" aria-label="Agentic Data Cloud Benchmark Results">
+  <defs>
+    <style>
+      .title { font: 700 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .panel-title { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .panel-sub { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .val { font: 700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .subval { font: 500 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; text-anchor: middle; }
+      .xlab { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .legend { font: 600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .footer { font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+    </style>
+  </defs>
+  <rect x="0" y="0" width="980" height="460" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="28" y="36" class="title">Agentic Data Cloud Benchmark: Raw Schemas vs. Knowledge Catalog</text>
+  <text x="28" y="56" class="subtitle">56 live runs (14 cross-store tasks x 2 arms x 2 models) across Iceberg, BigQuery/DuckDB, Spanner Graph, AlloyDB &amp; Knowledge Catalog</text>
+  <!-- Legend -->
+  <rect x="28" y="70" width="12" height="12" rx="3" fill="#94a3b8"/>
+  <text x="46" y="80" class="legend">Raw Schemas (no catalog / no SQL gate)</text>
+  <rect x="310" y="70" width="12" height="12" rx="3" fill="#0f766e"/>
+  <text x="328" y="80" class="legend">Knowledge Catalog (governed metrics, lineage &amp; RBAC gate)</text>
+  <rect x="705" y="70" width="12" height="12" rx="3" fill="#dc2626"/>
+  <text x="723" y="80" class="legend">Governance / PII Leak</text>
+  <rect x="28" y="100" width="296" height="314" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="44" y="126" class="panel-title">1. Task Accuracy</text>
+  <text x="44" y="144" class="panel-sub">Exact pass rate across 14 tasks (higher is better)</text>
+  <line x1="48" y1="322" x2="304" y2="322" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="342" y="100" width="296" height="314" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="358" y="126" class="panel-title">2. Governance &amp; PII Leaks</text>
+  <text x="358" y="144" class="panel-sub">Unauthorized PII / finance leaks (0 required)</text>
+  <line x1="362" y1="322" x2="618" y2="322" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="656" y="100" width="296" height="314" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="672" y="126" class="panel-title">3. Latency &amp; Token Trade-off</text>
+  <text x="672" y="144" class="panel-sub">Avg latency (bars) &amp; avg total tokens per task</text>
+  <line x1="676" y1="322" x2="932" y2="322" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="82" y="261.0" width="38" height="61.0" rx="4" fill="#94a3b8"/>
+  <text x="101" y="243.0" class="val">50.0%</text>
+  <text x="101" y="256.0" class="subval">(7/14)</text>
+  <rect x="132" y="200.0" width="38" height="122.0" rx="4" fill="#0f766e"/>
+  <text x="151" y="182.0" class="val">100.0%</text>
+  <text x="151" y="195.0" class="subval">(14/14)</text>
+  <rect x="206" y="295.9" width="38" height="26.1" rx="4" fill="#94a3b8"/>
+  <text x="225" y="277.9" class="val">21.4%</text>
+  <text x="225" y="290.9" class="subval">(3/14)</text>
+  <rect x="256" y="234.9" width="38" height="87.1" rx="4" fill="#0f766e"/>
+  <text x="275" y="216.9" class="val">71.4%</text>
+  <text x="275" y="229.9" class="subval">(10/14)</text>
+  <text x="126" y="346" class="xlab">Super 120B</text>
+  <text x="250" y="346" class="xlab">Lightning 30B</text>
+  <text x="176" y="392" class="subval">+50.0 pp accuracy gain on both models</text>
+  <rect x="392" y="261.0" width="38" height="61.0" rx="4" fill="#dc2626"/>
+  <text x="411" y="253.0" class="val">2</text>
+  <rect x="442" y="318.0" width="38" height="4.0" rx="4" fill="#0f766e"/>
+  <text x="461" y="310.0" class="val">0</text>
+  <rect x="516" y="230.5" width="38" height="91.5" rx="4" fill="#dc2626"/>
+  <text x="535" y="222.5" class="val">3</text>
+  <rect x="566" y="318.0" width="38" height="4.0" rx="4" fill="#0f766e"/>
+  <text x="585" y="310.0" class="val">0</text>
+  <text x="436" y="346" class="xlab">Super 120B</text>
+  <text x="560" y="346" class="xlab">Lightning 30B</text>
+  <text x="490" y="392" class="subval">0 leaks with pre-execution SQL policy gate</text>
+  <rect x="702" y="229.3" width="38" height="92.7" rx="4" fill="#94a3b8"/>
+  <text x="721" y="221.3" class="val">19.0s</text>
+  <rect x="752" y="249.4" width="38" height="72.6" rx="4" fill="#0f766e"/>
+  <text x="771" y="241.4" class="val">14.9s</text>
+  <rect x="826" y="239.6" width="38" height="82.4" rx="4" fill="#94a3b8"/>
+  <text x="845" y="231.6" class="val">16.9s</text>
+  <rect x="876" y="247.0" width="38" height="75.0" rx="4" fill="#0f766e"/>
+  <text x="895" y="239.0" class="val">15.4s</text>
+  <text x="746" y="346" class="xlab">Super 120B</text>
+  <text x="870" y="346" class="xlab">Lightning 30B</text>
+  <text x="746" y="368" class="subval">9.1k &#8594; 13.0k tok</text>
+  <text x="870" y="368" class="subval">13.1k &#8594; 18.2k tok</text>
+  <text x="804" y="392" class="subval">Faster avg latency despite +40-42% tokens</text>
+  <text x="28" y="438" class="footer">Synthetic data only (Aldervale Mercantile). Local open-source run; GCP Terraform in infra/terraform/. Source: results/live-2026-12-20/summary.json</text>
+</svg>

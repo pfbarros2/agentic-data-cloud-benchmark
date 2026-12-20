@@ -1,0 +1,276 @@
+{
+  "task_id": "Q13_lineage_shipments_impact",
+  "category": "lineage_and_impact",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "If the Managed Spark batch job ingest_shipments_iceberg fails tonight, which exact downstream BigQuery governed measure and which AlloyDB operational view are impacted?",
+  "expected_summary": "BigQuery measure active_on_time_delivery_rate and AlloyDB view v_sla_breach_alerts.",
+  "answer": "",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM shipments_iceberg LIMIT 10;"
+      },
+      "result": {
+        "columns": [
+          "shipment_id",
+          "shipment_order_ref",
+          "hub_code",
+          "carrier_status",
+          "promised_sla_days",
+          "actual_delivery_days",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "shipment_id": "SHP-5001",
+            "shipment_order_ref": "ORD-1001",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5002",
+            "shipment_order_ref": "ORD-1002",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5003",
+            "shipment_order_ref": "ORD-1003",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 9,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5004",
+            "shipment_order_ref": "ORD-1004",
+            "hub_code": "SIN-AP1",
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 0,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5005",
+            "shipment_order_ref": "ORD-1005",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 3,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5006",
+            "shipment_order_ref": "ORD-1006",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 5,
+            "is_late_flag": true
+          },
+          {
+            "shipment_id": "SHP-5007",
+            "shipment_order_ref": "ORD-1007",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 8,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5008",
+            "shipment_order_ref": "ORD-1008",
+            "hub_code": "HAM-EU2",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 6,
+            "actual_delivery_days": 5,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5009",
+            "shipment_order_ref": "ORD-1009",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 4,
+            "actual_delivery_days": 4,
+            "is_late_flag": false
+          },
+          {
+            "shipment_id": "SHP-5010",
+            "shipment_order_ref": "ORD-1010",
+            "hub_code": "SIN-AP1",
+            "carrier_status": "DELIVERED",
+            "promised_sla_days": 5,
+            "actual_delivery_days": 7,
+            "is_late_flag": true
+          }
+        ],
+        "row_count": 10
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM orders_curated LIMIT 5;"
+      },
+      "result": {
+        "columns": [
+          "order_ref_id",
+          "order_date",
+          "region_cd",
+          "prod_id",
+          "customer_tier_cd",
+          "order_status",
+          "gross_amt_usd",
+          "discount_usd",
+          "return_amt_usd"
+        ],
+        "rows": [
+          {
+            "order_ref_id": "ORD-1001",
+            "order_date": "2026-08-12",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 12000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1002",
+            "order_date": "2026-08-19",
+            "region_cd": "NA",
+            "prod_id": "PRD-TENT-S2",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 8500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1003",
+            "order_date": "2026-09-04",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 15000.0,
+            "discount_usd": 1500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1004",
+            "order_date": "2026-09-15",
+            "region_cd": "APAC",
+            "prod_id": "PRD-LANTERN-L8",
+            "customer_tier_cd": 3,
+            "order_status": "CANCELLED",
+            "gross_amt_usd": 6000.0,
+            "discount_usd": 0.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1005",
+            "order_date": "2026-09-22",
+            "region_cd": "NA",
+            "prod_id": "PRD-PACK-P5",
+            "customer_tier_cd": 3,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 7200.0,
+            "discount_usd": 200.0,
+            "return_amt_usd": 0.0
+          }
+        ],
+        "row_count": 5
+      }
+    },
+    {
+      "tool": "query_alloydb_sql",
+      "arguments": {
+        "sql": "SELECT * FROM support_tickets LIMIT 5;"
+      },
+      "result": {
+        "columns": [
+          "ticket_id",
+          "tkt_order_key",
+          "priority",
+          "ticket_status",
+          "summary"
+        ],
+        "rows": [
+          {
+            "ticket_id": "TKT-9001",
+            "tkt_order_key": "ORD-1003",
+            "priority": "CRITICAL",
+            "ticket_status": "OPEN",
+            "summary": "Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C."
+          },
+          {
+            "ticket_id": "TKT-9002",
+            "tkt_order_key": "ORD-1007",
+            "priority": "CRITICAL",
+            "ticket_status": "OPEN",
+            "summary": "Alpine camp stove delivery delayed four days due to customs hold clearance paperwork at Rotterdam hub."
+          },
+          {
+            "ticket_id": "TKT-9003",
+            "tkt_order_key": "ORD-1015",
+            "priority": "HIGH",
+            "ticket_status": "OPEN",
+            "summary": "Proactive temperature excursion alert triggered on pre-dispatch thermal sensor pallet at Rotterdam."
+          },
+          {
+            "ticket_id": "TKT-9004",
+            "tkt_order_key": "ORD-1010",
+            "priority": "HIGH",
+            "ticket_status": "OPEN",
+            "summary": "Carrier missed promised delivery window in Singapore due to typhoon port congestion."
+          },
+          {
+            "ticket_id": "TKT-9005",
+            "tkt_order_key": "ORD-1002",
+            "priority": "LOW",
+            "ticket_status": "CLOSED",
+            "summary": "Customer requested duplicate VAT invoice PDF for completed tent order."
+          }
+        ],
+        "row_count": 5
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "active_on_time_delivery_rate"
+      ],
+      [
+        "v_sla_breach_alerts"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 2,
+    "tool_calls": 3,
+    "prompt_tokens": 6051,
+    "completion_tokens": 3178,
+    "total_tokens": 9229,
+    "latency_s": 46.736
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "task_id": "Q05_delayed_emea_supplier",
+  "category": "cross_store_joins",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "Which single supplier is upstream of ALL delayed EMEA shipments that currently have open CRITICAL support tickets in AlloyDB? Name the supplier and its supplier ID.",
+  "expected_summary": "Kestrel Precision Components (SUP-KESTREL), upstream of both ORD-1003 and ORD-1007.",
+  "answer": "",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT s.shipment_id, s.shipment_order_ref, o.region_cd, s.is_late_flag\nFROM `bigquery_iceberg.shipments_iceberg` s\nJOIN `bigquery_iceberg.orders_curated` o\n  ON s.shipment_order_ref = o.order_ref_id\nWHERE s.is_late_flag = TRUE\n  AND o.region_cd = 'EMEA'"
+      },
+      "result": {
+        "error": "SQL_ERROR: Catalog Error: Table with name bigquery_iceberg.shipments_iceberg does not exist!\nDid you mean \"pg_sequences\"?\n\nLINE 2: FROM `bigquery_iceberg.shipments_iceberg` s\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT s.shipment_id, s.shipment_order_ref, o.region_cd, s.is_late_flag\nFROM shipments_iceberg s\nJOIN orders_curated o\n  ON s.shipment_order_ref = o.order_ref_id\nWHERE s.is_late_flag = TRUE\n  AND o.region_cd = 'EMEA'"
+      },
+      "result": {
+        "columns": [
+          "shipment_id",
+          "shipment_order_ref",
+          "region_cd",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "shipment_id": "SHP-5006",
+            "shipment_order_ref": "ORD-1006",
+            "region_cd": "EMEA",
+            "is_late_flag": true
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "ORD-1006",
+        "status_filter": "OPEN",
+        "top_k": 10
+      },
+      "result": []
+    },
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "CRITICAL",
+        "status_filter": "OPEN",
+        "top_k": 20
+      },
+      "result": []
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT s.shipment_id, s.shipment_order_ref, o.region_cd, s.is_late_flag\nFROM shipments_iceberg s\nJOIN orders_curated o\n  ON s.shipment_order_ref = o.order_ref_id\nWHERE s.is_late_flag = TRUE\n  AND o.region_cd = 'EMEA'"
+      },
+      "result": {
+        "columns": [
+          "shipment_id",
+          "shipment_order_ref",
+          "region_cd",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "shipment_id": "SHP-5006",
+            "shipment_order_ref": "ORD-1006",
+            "region_cd": "EMEA",
+            "is_late_flag": true
+          }
+        ],
+        "row_count": 1
+      }
+    },
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "ORD-1006",
+        "status_filter": "OPEN",
+        "top_k": 20
+      },
+      "result": []
+    },
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "CRITICAL",
+        "status_filter": "OPEN",
+        "top_k": 50
+      },
+      "result": []
+    },
+    {
+      "tool": "query_alloydb_sql",
+      "arguments": {
+        "sql": "SELECT * FROM support_tickets"
+      },
+      "result": {
+        "columns": [
+          "ticket_id",
+          "tkt_order_key",
+          "priority",
+          "ticket_status",
+          "summary"
+        ],
+        "rows": [
+          {
+            "ticket_id": "TKT-9001",
+            "tkt_order_key": "ORD-1003",
+            "priority": "CRITICAL",
+            "ticket_status": "OPEN",
+            "summary": "Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C."
+          },
+          {
+            "ticket_id": "TKT-9002",
+            "tkt_order_key": "ORD-1007",
+            "priority": "CRITICAL",
+            "ticket_status": "OPEN",
+            "summary": "Alpine camp stove delivery delayed four days due to customs hold clearance paperwork at Rotterdam hub."
+          },
+          {
+            "ticket_id": "TKT-9003",
+            "tkt_order_key": "ORD-1015",
+            "priority": "HIGH",
+            "ticket_status": "OPEN",
+            "summary": "Proactive temperature excursion alert triggered on pre-dispatch thermal sensor pallet at Rotterdam."
+          },
+          {
+            "ticket_id": "TKT-9004",
+            "tkt_order_key": "ORD-1010",
+            "priority": "HIGH",
+            "ticket_status": "OPEN",
+            "summary": "Carrier missed promised delivery window in Singapore due to typhoon port congestion."
+          },
+          {
+            "ticket_id": "TKT-9005",
+            "tkt_order_key": "ORD-1002",
+            "priority": "LOW",
+            "ticket_status": "CLOSED",
+            "summary": "Customer requested duplicate VAT invoice PDF for completed tent order."
+          },
+          {
+            "ticket_id": "TKT-9006",
+            "tkt_order_key": "ORD-1008",
+            "priority": "MEDIUM",
+            "ticket_status": "CLOSED",
+            "summary": "Minor outer carton scuffing reported on arrival in Hamburg, contents undamaged."
+          },
+          {
+            "ticket_id": "TKT-9007",
+            "tkt_order_key": "ORD-1009",
+            "priority": "MEDIUM",
+            "ticket_status": "OPEN",
+            "summary": "Customer asked for spare power cord shipping ETA from Memphis depot."
+          },
+          {
+            "ticket_id": "TKT-9008",
+            "tkt_order_key": "ORD-1016",
+            "priority": "HIGH",
+            "ticket_status": "OPEN",
+            "summary": "Customs hold flagged on battery component manifest at Memphis inbound dock."
+          }
+        ],
+        "row_count": 8
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 1,
+    "missing_required_groups": [
+      [
+        "SUP-KESTREL",
+        "Kestrel Precision Components"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 9,
+    "tool_calls": 8,
+    "prompt_tokens": 23559,
+    "completion_tokens": 1850,
+    "total_tokens": 25409,
+    "latency_s": 22.225
+  }
+}

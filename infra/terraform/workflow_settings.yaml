@@ -1,0 +1,12 @@
+# BigQuery / Dataform workflow settings for Aldervale Mercantile.
+# Note: As of December 2026, explicit lineage capture must be enabled here
+# so column- and job-level lineage flows into Knowledge Catalog.
+defaultProject: ${GCP_PROJECT_ID}
+defaultLocation: europe-west2
+defaultDataset: aldervale_analytics_dev
+defaultAssertionDataset: aldervale_assertions_dev
+dataformCoreVersion: 3.0.14
+vars:
+  lineage_owner: "data-platform-fde"
+lineage:
+  enabled: true

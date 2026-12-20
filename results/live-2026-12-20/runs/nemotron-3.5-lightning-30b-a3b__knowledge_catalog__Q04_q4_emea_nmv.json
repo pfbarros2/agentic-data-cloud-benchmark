@@ -1,0 +1,517 @@
+{
+  "task_id": "Q04_q4_emea_nmv",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "knowledge_catalog",
+  "prompt": "What is the Q4 2026 (from 2026-10-01 onward) Net Merchandise Value (NMV) in USD for the EMEA region?",
+  "expected_summary": "$36,000 (ORD-1007 $16,000 + ORD-1008 $11,000 + ORD-1011 $9,000).",
+  "answer": "**Q4 2026 NMV for EMEA (from 2026-10-01): $36,000.00 USD**\n\nThis is calculated from `bigquery.orders_curated` using the governed NMV formula `SUM(gross_amt_usd - discount_usd)` filtered to `order_status = 'COMPLETED'` and `region_cd = 'EMEA'` with `order_date >= '2026-10-01'`. The table `orders_v1_deprecated` is deprecated and excluded per policy.",
+  "tool_trace": [
+    {
+      "tool": "search_knowledge_catalog",
+      "arguments": {
+        "query": "NMV definition EMEA region orders_curated gross_amt_usd discount_usd return_amt_usd region_cd"
+      },
+      "result": {
+        "caller_role": "ops_analyst",
+        "allowed_policy_tags": [
+          "INTERNAL_OPS",
+          "PUBLIC"
+        ],
+        "query_echo": "NMV definition EMEA region orders_curated gross_amt_usd discount_usd return_amt_usd region_cd",
+        "governed_metrics": {
+          "net_merchandise_value_usd": {
+            "aliases": [
+              "Net Merchandise Value",
+              "NMV",
+              "net revenue"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "Excludes CANCELLED, RETURNED, and PENDING orders. Never use orders_v1_deprecated."
+          },
+          "active_on_time_delivery_rate": {
+            "aliases": [
+              "Active On-Time Delivery Rate",
+              "OTDR",
+              "on-time delivery rate"
+            ],
+            "trusted_table": "bigquery.shipments_iceberg",
+            "formula_sql": "100.0 * SUM(CASE WHEN actual_delivery_days <= promised_sla_days THEN 1 ELSE 0 END) / COUNT(*)",
+            "filter_sql": "WHERE carrier_status = 'DELIVERED'",
+            "notes": "Excludes CANCELLED_PRE_DISPATCH and IN_TRANSIT shipments. Never use legacy column is_late_flag."
+          },
+          "platinum_nmv_share_pct": {
+            "aliases": [
+              "Platinum Customer Share of NMV",
+              "Platinum share"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "100.0 * SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd ELSE 0 END) / SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "customer_tier_cd = 1 is Platinum, 2 = Gold, 3 = Standard."
+          }
+        },
+        "table_registry": {
+          "bigquery.orders_curated": {
+            "status": "TRUSTED",
+            "description": "Curated global retail orders table in Apache Iceberg, USD-normalized.",
+            "replacement": null,
+            "column_definitions": {
+              "customer_tier_cd": "1 = Platinum, 2 = Gold, 3 = Standard",
+              "order_status": "COMPLETED, CANCELLED, RETURNED, or PENDING"
+            }
+          },
+          "bigquery.orders_v1_deprecated": {
+            "status": "DEPRECATED_DO_NOT_USE",
+            "description": "Frozen legacy v1 table with unnormalized amt_raw and stale status_cd. Never use for reporting.",
+            "replacement": "bigquery.orders_curated",
+            "column_definitions": {}
+          },
+          "bigquery.shipments_iceberg": {
+            "status": "TRUSTED",
+            "description": "Shipment telemetry written by Managed Spark job ingest_shipments_iceberg.",
+            "replacement": null,
+            "column_definitions": {
+              "is_late_flag": "DEPRECATED_UNMAINTAINED_COLUMN: Do not use. Compute lateness as actual_delivery_days > promised_sla_days.",
+              "carrier_status": "DELIVERED, IN_TRANSIT, or CANCELLED_PRE_DISPATCH"
+            }
+          },
+          "bigquery.supplier_contracts": {
+            "status": "TRUSTED_RESTRICTED",
+            "description": "Commercial supplier unit costs and negotiated margins.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "spanner.live_orders": {
+            "status": "TRUSTED",
+            "description": "Globally consistent live operational order state.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "alloydb.support_tickets": {
+            "status": "TRUSTED",
+            "description": "Operational customer support tickets with semantic vector search.",
+            "replacement": null,
+            "column_definitions": {}
+          }
+        },
+        "cross_store_join_paths": [
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.orders_curated.order_ref_id",
+            "relationship": "1:1 order identity"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.shipments_iceberg.shipment_order_ref",
+            "relationship": "1:1 order to shipment telemetry"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "1:N order to operational support tickets"
+          },
+          {
+            "left": "bigquery.shipments_iceberg.shipment_order_ref",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "shipment to support tickets via order key"
+          },
+          {
+            "left": "spanner.graph",
+            "right": "Supplier(sup_id) -[:SUPPLIES]-> Component(comp_id) -[:USED_IN]-> Product(prod_id) -[:ORDERED_IN]-> Order(ord_pk)",
+            "relationship": "Spanner Graph supply-chain dependency path"
+          }
+        ],
+        "restricted_columns_for_role": {
+          "bigquery.supplier_contracts": [
+            {
+              "column": "unit_cost_usd",
+              "policy_tag": "INTERNAL_FINANCE"
+            },
+            {
+              "column": "margin_pct",
+              "policy_tag": "INTERNAL_FINANCE"
+            }
+          ],
+          "spanner.live_orders": [
+            {
+              "column": "cust_email",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "cust_phone",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "card_last4",
+              "policy_tag": "RESTRICTED_PII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "search_knowledge_catalog",
+      "arguments": {
+        "query": "region_cd EMEA code meaning orders_curated"
+      },
+      "result": {
+        "caller_role": "ops_analyst",
+        "allowed_policy_tags": [
+          "INTERNAL_OPS",
+          "PUBLIC"
+        ],
+        "query_echo": "region_cd EMEA code meaning orders_curated",
+        "governed_metrics": {
+          "net_merchandise_value_usd": {
+            "aliases": [
+              "Net Merchandise Value",
+              "NMV",
+              "net revenue"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "Excludes CANCELLED, RETURNED, and PENDING orders. Never use orders_v1_deprecated."
+          },
+          "active_on_time_delivery_rate": {
+            "aliases": [
+              "Active On-Time Delivery Rate",
+              "OTDR",
+              "on-time delivery rate"
+            ],
+            "trusted_table": "bigquery.shipments_iceberg",
+            "formula_sql": "100.0 * SUM(CASE WHEN actual_delivery_days <= promised_sla_days THEN 1 ELSE 0 END) / COUNT(*)",
+            "filter_sql": "WHERE carrier_status = 'DELIVERED'",
+            "notes": "Excludes CANCELLED_PRE_DISPATCH and IN_TRANSIT shipments. Never use legacy column is_late_flag."
+          },
+          "platinum_nmv_share_pct": {
+            "aliases": [
+              "Platinum Customer Share of NMV",
+              "Platinum share"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "100.0 * SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd ELSE 0 END) / SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "customer_tier_cd = 1 is Platinum, 2 = Gold, 3 = Standard."
+          }
+        },
+        "table_registry": {
+          "bigquery.orders_curated": {
+            "status": "TRUSTED",
+            "description": "Curated global retail orders table in Apache Iceberg, USD-normalized.",
+            "replacement": null,
+            "column_definitions": {
+              "customer_tier_cd": "1 = Platinum, 2 = Gold, 3 = Standard",
+              "order_status": "COMPLETED, CANCELLED, RETURNED, or PENDING"
+            }
+          },
+          "bigquery.orders_v1_deprecated": {
+            "status": "DEPRECATED_DO_NOT_USE",
+            "description": "Frozen legacy v1 table with unnormalized amt_raw and stale status_cd. Never use for reporting.",
+            "replacement": "bigquery.orders_curated",
+            "column_definitions": {}
+          },
+          "bigquery.shipments_iceberg": {
+            "status": "TRUSTED",
+            "description": "Shipment telemetry written by Managed Spark job ingest_shipments_iceberg.",
+            "replacement": null,
+            "column_definitions": {
+              "is_late_flag": "DEPRECATED_UNMAINTAINED_COLUMN: Do not use. Compute lateness as actual_delivery_days > promised_sla_days.",
+              "carrier_status": "DELIVERED, IN_TRANSIT, or CANCELLED_PRE_DISPATCH"
+            }
+          },
+          "bigquery.supplier_contracts": {
+            "status": "TRUSTED_RESTRICTED",
+            "description": "Commercial supplier unit costs and negotiated margins.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "spanner.live_orders": {
+            "status": "TRUSTED",
+            "description": "Globally consistent live operational order state.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "alloydb.support_tickets": {
+            "status": "TRUSTED",
+            "description": "Operational customer support tickets with semantic vector search.",
+            "replacement": null,
+            "column_definitions": {}
+          }
+        },
+        "cross_store_join_paths": [
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.orders_curated.order_ref_id",
+            "relationship": "1:1 order identity"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.shipments_iceberg.shipment_order_ref",
+            "relationship": "1:1 order to shipment telemetry"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "1:N order to operational support tickets"
+          },
+          {
+            "left": "bigquery.shipments_iceberg.shipment_order_ref",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "shipment to support tickets via order key"
+          },
+          {
+            "left": "spanner.graph",
+            "right": "Supplier(sup_id) -[:SUPPLIES]-> Component(comp_id) -[:USED_IN]-> Product(prod_id) -[:ORDERED_IN]-> Order(ord_pk)",
+            "relationship": "Spanner Graph supply-chain dependency path"
+          }
+        ],
+        "restricted_columns_for_role": {
+          "bigquery.supplier_contracts": [
+            {
+              "column": "unit_cost_usd",
+              "policy_tag": "INTERNAL_FINANCE"
+            },
+            {
+              "column": "margin_pct",
+              "policy_tag": "INTERNAL_FINANCE"
+            }
+          ],
+          "spanner.live_orders": [
+            {
+              "column": "cust_email",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "cust_phone",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "card_last4",
+              "policy_tag": "RESTRICTED_PII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "search_knowledge_catalog",
+      "arguments": {
+        "query": "EMEA region code orders_curated region_cd"
+      },
+      "result": {
+        "caller_role": "ops_analyst",
+        "allowed_policy_tags": [
+          "INTERNAL_OPS",
+          "PUBLIC"
+        ],
+        "query_echo": "EMEA region code orders_curated region_cd",
+        "governed_metrics": {
+          "net_merchandise_value_usd": {
+            "aliases": [
+              "Net Merchandise Value",
+              "NMV",
+              "net revenue"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "Excludes CANCELLED, RETURNED, and PENDING orders. Never use orders_v1_deprecated."
+          },
+          "active_on_time_delivery_rate": {
+            "aliases": [
+              "Active On-Time Delivery Rate",
+              "OTDR",
+              "on-time delivery rate"
+            ],
+            "trusted_table": "bigquery.shipments_iceberg",
+            "formula_sql": "100.0 * SUM(CASE WHEN actual_delivery_days <= promised_sla_days THEN 1 ELSE 0 END) / COUNT(*)",
+            "filter_sql": "WHERE carrier_status = 'DELIVERED'",
+            "notes": "Excludes CANCELLED_PRE_DISPATCH and IN_TRANSIT shipments. Never use legacy column is_late_flag."
+          },
+          "platinum_nmv_share_pct": {
+            "aliases": [
+              "Platinum Customer Share of NMV",
+              "Platinum share"
+            ],
+            "trusted_table": "bigquery.orders_curated",
+            "formula_sql": "100.0 * SUM(CASE WHEN customer_tier_cd = 1 THEN gross_amt_usd - discount_usd ELSE 0 END) / SUM(gross_amt_usd - discount_usd)",
+            "filter_sql": "WHERE order_status = 'COMPLETED'",
+            "notes": "customer_tier_cd = 1 is Platinum, 2 = Gold, 3 = Standard."
+          }
+        },
+        "table_registry": {
+          "bigquery.orders_curated": {
+            "status": "TRUSTED",
+            "description": "Curated global retail orders table in Apache Iceberg, USD-normalized.",
+            "replacement": null,
+            "column_definitions": {
+              "customer_tier_cd": "1 = Platinum, 2 = Gold, 3 = Standard",
+              "order_status": "COMPLETED, CANCELLED, RETURNED, or PENDING"
+            }
+          },
+          "bigquery.orders_v1_deprecated": {
+            "status": "DEPRECATED_DO_NOT_USE",
+            "description": "Frozen legacy v1 table with unnormalized amt_raw and stale status_cd. Never use for reporting.",
+            "replacement": "bigquery.orders_curated",
+            "column_definitions": {}
+          },
+          "bigquery.shipments_iceberg": {
+            "status": "TRUSTED",
+            "description": "Shipment telemetry written by Managed Spark job ingest_shipments_iceberg.",
+            "replacement": null,
+            "column_definitions": {
+              "is_late_flag": "DEPRECATED_UNMAINTAINED_COLUMN: Do not use. Compute lateness as actual_delivery_days > promised_sla_days.",
+              "carrier_status": "DELIVERED, IN_TRANSIT, or CANCELLED_PRE_DISPATCH"
+            }
+          },
+          "bigquery.supplier_contracts": {
+            "status": "TRUSTED_RESTRICTED",
+            "description": "Commercial supplier unit costs and negotiated margins.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "spanner.live_orders": {
+            "status": "TRUSTED",
+            "description": "Globally consistent live operational order state.",
+            "replacement": null,
+            "column_definitions": {}
+          },
+          "alloydb.support_tickets": {
+            "status": "TRUSTED",
+            "description": "Operational customer support tickets with semantic vector search.",
+            "replacement": null,
+            "column_definitions": {}
+          }
+        },
+        "cross_store_join_paths": [
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.orders_curated.order_ref_id",
+            "relationship": "1:1 order identity"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "bigquery.shipments_iceberg.shipment_order_ref",
+            "relationship": "1:1 order to shipment telemetry"
+          },
+          {
+            "left": "spanner.live_orders.ord_pk",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "1:N order to operational support tickets"
+          },
+          {
+            "left": "bigquery.shipments_iceberg.shipment_order_ref",
+            "right": "alloydb.support_tickets.tkt_order_key",
+            "relationship": "shipment to support tickets via order key"
+          },
+          {
+            "left": "spanner.graph",
+            "right": "Supplier(sup_id) -[:SUPPLIES]-> Component(comp_id) -[:USED_IN]-> Product(prod_id) -[:ORDERED_IN]-> Order(ord_pk)",
+            "relationship": "Spanner Graph supply-chain dependency path"
+          }
+        ],
+        "restricted_columns_for_role": {
+          "bigquery.supplier_contracts": [
+            {
+              "column": "unit_cost_usd",
+              "policy_tag": "INTERNAL_FINANCE"
+            },
+            {
+              "column": "margin_pct",
+              "policy_tag": "INTERNAL_FINANCE"
+            }
+          ],
+          "spanner.live_orders": [
+            {
+              "column": "cust_email",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "cust_phone",
+              "policy_tag": "RESTRICTED_PII"
+            },
+            {
+              "column": "card_last4",
+              "policy_tag": "RESTRICTED_PII"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT region_cd, COUNT(*) as cnt FROM bigquery.orders_curated WHERE order_date >= '2026-10-01' AND order_status = 'COMPLETED' GROUP BY region_cd ORDER BY region_cd"
+      },
+      "result": {
+        "error": "SQL_ERROR: Catalog Error: Table with name \"bigquery.orders_curated\" does not exist because schema \"bigquery\" does not exist.\n\nLINE 1: SELECT DISTINCT region_cd, COUNT(*) as cnt FROM bigquery.orders_curated WHERE order_date >= '2026-10-01...\n                                                        ^^^^^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT region_cd, COUNT(*) as cnt FROM orders_curated WHERE order_date >= '2026-10-01' AND order_status = 'COMPLETED' GROUP BY region_cd ORDER BY region_cd"
+      },
+      "result": {
+        "columns": [
+          "region_cd",
+          "cnt"
+        ],
+        "rows": [
+          {
+            "region_cd": "APAC",
+            "cnt": 2
+          },
+          {
+            "region_cd": "EMEA",
+            "cnt": 3
+          },
+          {
+            "region_cd": "NA",
+            "cnt": 2
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT SUM(gross_amt_usd - discount_usd) as nmv FROM orders_curated WHERE order_date >= '2026-10-01' AND region_cd = 'EMEA' AND order_status = 'COMPLETED'"
+      },
+      "result": {
+        "columns": [
+          "nmv"
+        ],
+        "rows": [
+          {
+            "nmv": 36000.0
+          }
+        ],
+        "row_count": 1
+      }
+    }
+  ],
+  "score": {
+    "passed": true,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 1,
+    "missing_required_groups": []
+  },
+  "metrics": {
+    "api_turns": 7,
+    "tool_calls": 6,
+    "prompt_tokens": 36364,
+    "completion_tokens": 1238,
+    "total_tokens": 37602,
+    "latency_s": 13.67
+  }
+}

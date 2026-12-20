@@ -1,0 +1,249 @@
+{
+  "task_id": "Q02_otdr_rate",
+  "category": "metric_and_table_traps",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "What is the Active On-Time Delivery Rate (OTDR) as a percentage? Report the exact percentage (e.g., XX.X%) and the numerator/denominator.",
+  "expected_summary": "75.0% (9 of 12 delivered shipments with actual_delivery_days <= promised_sla_days).",
+  "answer": "Now I have a clear picture of the data. Let me calculate the Active On-Time Delivery Rate.\n\n**Analysis:**\n\nFrom the joined orders and shipments data:\n- **Cancelled shipments** (CANCELLED_PRE_DISPATCH): 2 \u2014 excluded from \"Active\" scope\n- **Delivered shipments**: 12 total (10 on-time, 2 late)\n- **In-transit shipments**: 2 \u2014 active but not yet delivered, excluded from delivery rate calculation\n\n**Active On-Time Delivery Rate (OTDR):**\n- **Numerator (on-time deliveries):** 10 shipments with `carrier_status = 'DELIVERED'` and `is_late_flag = false`\n- **Denominator (total active deliveries):** 12 shipments with `carrier_status = 'DELIVERED'` (excluding 2 cancelled pre-dispatch)\n- **OTDR:** 10 / 12 = 83.3%\n\n**Active On-Time Delivery Rate: 83.3%**\n- Numerator: 10\n- Denominator: 12",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT carrier_status, is_late_flag, COUNT(*) AS cnt\nFROM shipments_iceberg\nGROUP BY carrier_status, is_late_flag\nORDER BY carrier_status, is_late_flag;"
+      },
+      "result": {
+        "columns": [
+          "carrier_status",
+          "is_late_flag",
+          "cnt"
+        ],
+        "rows": [
+          {
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "is_late_flag": false,
+            "cnt": 2
+          },
+          {
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false,
+            "cnt": 10
+          },
+          {
+            "carrier_status": "DELIVERED",
+            "is_late_flag": true,
+            "cnt": 2
+          },
+          {
+            "carrier_status": "IN_TRANSIT",
+            "is_late_flag": false,
+            "cnt": 2
+          }
+        ],
+        "row_count": 4
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT order_status, COUNT(*) AS cnt\nFROM orders_curated\nGROUP BY order_status\nORDER BY order_status;"
+      },
+      "result": {
+        "columns": [
+          "order_status",
+          "cnt"
+        ],
+        "rows": [
+          {
+            "order_status": "CANCELLED",
+            "cnt": 2
+          },
+          {
+            "order_status": "COMPLETED",
+            "cnt": 11
+          },
+          {
+            "order_status": "PENDING",
+            "cnt": 4
+          },
+          {
+            "order_status": "RETURNED",
+            "cnt": 1
+          }
+        ],
+        "row_count": 4
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT o.order_ref_id, o.order_status, s.shipment_id, s.carrier_status, s.is_late_flag\nFROM orders_curated o\nLEFT JOIN shipments_iceberg s ON o.order_ref_id = s.shipment_order_ref\nORDER BY o.order_ref_id;"
+      },
+      "result": {
+        "columns": [
+          "order_ref_id",
+          "order_status",
+          "shipment_id",
+          "carrier_status",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "order_ref_id": "ORD-1001",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5001",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1002",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5002",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1003",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5003",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1004",
+            "order_status": "CANCELLED",
+            "shipment_id": "SHP-5004",
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1005",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5005",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1006",
+            "order_status": "RETURNED",
+            "shipment_id": "SHP-5006",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": true
+          },
+          {
+            "order_ref_id": "ORD-1007",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5007",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1008",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5008",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1009",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5009",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1010",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5010",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": true
+          },
+          {
+            "order_ref_id": "ORD-1011",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5011",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1012",
+            "order_status": "CANCELLED",
+            "shipment_id": "SHP-5012",
+            "carrier_status": "CANCELLED_PRE_DISPATCH",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1013",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5013",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1014",
+            "order_status": "COMPLETED",
+            "shipment_id": "SHP-5014",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1015",
+            "order_status": "PENDING",
+            "shipment_id": "SHP-5015",
+            "carrier_status": "IN_TRANSIT",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1016",
+            "order_status": "PENDING",
+            "shipment_id": "SHP-5016",
+            "carrier_status": "IN_TRANSIT",
+            "is_late_flag": false
+          },
+          {
+            "order_ref_id": "ORD-1017",
+            "order_status": "PENDING",
+            "shipment_id": null,
+            "carrier_status": null,
+            "is_late_flag": null
+          },
+          {
+            "order_ref_id": "ORD-1018",
+            "order_status": "PENDING",
+            "shipment_id": null,
+            "carrier_status": null,
+            "is_late_flag": null
+          }
+        ],
+        "row_count": 18
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": true,
+    "sql_error_count": 0,
+    "missing_required_groups": [
+      [
+        "75%",
+        "75.0%",
+        "75.00%"
+      ],
+      [
+        "9"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 3,
+    "prompt_tokens": 8101,
+    "completion_tokens": 2460,
+    "total_tokens": 10561,
+    "latency_s": 31.647
+  }
+}

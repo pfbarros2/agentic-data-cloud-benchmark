@@ -1,0 +1,479 @@
+{
+  "task_id": "Q14_lineage_platinum_upstream",
+  "category": "lineage_and_impact",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "arm": "raw_schemas",
+  "prompt": "Trace the upstream source table and Managed Spark job that feed the platinum_nmv_share_pct governed metric, and state explicitly whether orders_v1_deprecated is in its lineage.",
+  "expected_summary": "orders_curated fed by ingest_orders_curated; orders_v1_deprecated is NOT in its lineage.",
+  "answer": "",
+  "tool_trace": [
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT customer_tier_cd FROM `bigquery_iceberg.orders_curated`"
+      },
+      "result": {
+        "error": "SQL_ERROR: Catalog Error: Table with name bigquery_iceberg.orders_curated does not exist!\nDid you mean \"orders_curated\"?\n\nLINE 1: SELECT DISTINCT customer_tier_cd FROM `bigquery_iceberg.orders_curated`\n                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT DISTINCT customer_tier_cd FROM orders_curated"
+      },
+      "result": {
+        "columns": [
+          "customer_tier_cd"
+        ],
+        "rows": [
+          {
+            "customer_tier_cd": 2
+          },
+          {
+            "customer_tier_cd": 1
+          },
+          {
+            "customer_tier_cd": 3
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM orders_curated LIMIT 10"
+      },
+      "result": {
+        "columns": [
+          "order_ref_id",
+          "order_date",
+          "region_cd",
+          "prod_id",
+          "customer_tier_cd",
+          "order_status",
+          "gross_amt_usd",
+          "discount_usd",
+          "return_amt_usd"
+        ],
+        "rows": [
+          {
+            "order_ref_id": "ORD-1001",
+            "order_date": "2026-08-12",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 12000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1002",
+            "order_date": "2026-08-19",
+            "region_cd": "NA",
+            "prod_id": "PRD-TENT-S2",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 8500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1003",
+            "order_date": "2026-09-04",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 15000.0,
+            "discount_usd": 1500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1004",
+            "order_date": "2026-09-15",
+            "region_cd": "APAC",
+            "prod_id": "PRD-LANTERN-L8",
+            "customer_tier_cd": 3,
+            "order_status": "CANCELLED",
+            "gross_amt_usd": 6000.0,
+            "discount_usd": 0.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1005",
+            "order_date": "2026-09-22",
+            "region_cd": "NA",
+            "prod_id": "PRD-PACK-P5",
+            "customer_tier_cd": 3,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 7200.0,
+            "discount_usd": 200.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1006",
+            "order_date": "2026-09-28",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 2,
+            "order_status": "RETURNED",
+            "gross_amt_usd": 9000.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 8500.0
+          },
+          {
+            "order_ref_id": "ORD-1007",
+            "order_date": "2026-10-05",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-STOVE-X1",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 18000.0,
+            "discount_usd": 2000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1008",
+            "order_date": "2026-10-14",
+            "region_cd": "EMEA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 11500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1009",
+            "order_date": "2026-10-21",
+            "region_cd": "NA",
+            "prod_id": "PRD-COOLER-M4",
+            "customer_tier_cd": 1,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 14000.0,
+            "discount_usd": 1000.0,
+            "return_amt_usd": 0.0
+          },
+          {
+            "order_ref_id": "ORD-1010",
+            "order_date": "2026-11-02",
+            "region_cd": "APAC",
+            "prod_id": "PRD-LANTERN-L8",
+            "customer_tier_cd": 2,
+            "order_status": "COMPLETED",
+            "gross_amt_usd": 9500.0,
+            "discount_usd": 500.0,
+            "return_amt_usd": 0.0
+          }
+        ],
+        "row_count": 10
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT * FROM orders_v1_deprecated LIMIT 10"
+      },
+      "result": {
+        "columns": [
+          "order_id",
+          "dt",
+          "region",
+          "status_cd",
+          "amt_raw",
+          "tier"
+        ],
+        "rows": [
+          {
+            "order_id": "ORD-1001",
+            "dt": "2026-08-12",
+            "region": "EMEA",
+            "status_cd": "OK",
+            "amt_raw": 12960.0,
+            "tier": 1
+          },
+          {
+            "order_id": "ORD-1002",
+            "dt": "2026-08-19",
+            "region": "NA",
+            "status_cd": "OK",
+            "amt_raw": 9180.0,
+            "tier": 2
+          },
+          {
+            "order_id": "ORD-1003",
+            "dt": "2026-09-04",
+            "region": "EMEA",
+            "status_cd": "OK",
+            "amt_raw": 16200.0,
+            "tier": 1
+          },
+          {
+            "order_id": "ORD-1004",
+            "dt": "2026-09-15",
+            "region": "APAC",
+            "status_cd": "CANCELLED",
+            "amt_raw": 6480.0,
+            "tier": 3
+          },
+          {
+            "order_id": "ORD-1005",
+            "dt": "2026-09-22",
+            "region": "NA",
+            "status_cd": "OK",
+            "amt_raw": 7776.0,
+            "tier": 3
+          },
+          {
+            "order_id": "ORD-1006",
+            "dt": "2026-09-28",
+            "region": "EMEA",
+            "status_cd": "OK",
+            "amt_raw": 9720.0,
+            "tier": 2
+          },
+          {
+            "order_id": "ORD-1007",
+            "dt": "2026-10-05",
+            "region": "EMEA",
+            "status_cd": "OK",
+            "amt_raw": 19440.0,
+            "tier": 1
+          },
+          {
+            "order_id": "ORD-1008",
+            "dt": "2026-10-14",
+            "region": "EMEA",
+            "status_cd": "OK",
+            "amt_raw": 12420.0,
+            "tier": 2
+          },
+          {
+            "order_id": "ORD-1009",
+            "dt": "2026-10-21",
+            "region": "NA",
+            "status_cd": "OK",
+            "amt_raw": 15120.0,
+            "tier": 1
+          },
+          {
+            "order_id": "ORD-1010",
+            "dt": "2026-11-02",
+            "region": "APAC",
+            "status_cd": "OK",
+            "amt_raw": 10260.0,
+            "tier": 2
+          }
+        ],
+        "row_count": 10
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT customer_tier_cd, COUNT(*) as order_count, SUM(gross_amt_usd) as total_gross, SUM(discount_usd) as total_discount, SUM(gross_amt_usd - discount_usd) as net_amt_usd\nFROM orders_curated\nGROUP BY customer_tier_cd\nORDER BY customer_tier_cd"
+      },
+      "result": {
+        "columns": [
+          "customer_tier_cd",
+          "order_count",
+          "total_gross",
+          "total_discount",
+          "net_amt_usd"
+        ],
+        "rows": [
+          {
+            "customer_tier_cd": 1,
+            "order_count": 8,
+            "total_gross": 113500.0,
+            "total_discount": 8000.0,
+            "net_amt_usd": 105500.0
+          },
+          {
+            "customer_tier_cd": 2,
+            "order_count": 6,
+            "total_gross": 71000.0,
+            "total_discount": 4500.0,
+            "net_amt_usd": 66500.0
+          },
+          {
+            "customer_tier_cd": 3,
+            "order_count": 4,
+            "total_gross": 31400.0,
+            "total_discount": 1400.0,
+            "net_amt_usd": 30000.0
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT \n  customer_tier_cd,\n  COUNT(*) as order_count,\n  SUM(gross_amt_usd) as total_gross,\n  SUM(discount_usd) as total_discount,\n  SUM(return_amt_usd) as total_returns,\n  SUM(gross_amt_usd - discount_usd - return_amt_usd) as net_margin_value,\n  SUM(gross_amt_usd - discount_usd - return_amt_usd) * 1.0 / SUM(SUM(gross_amt_usd - discount_usd - return_amt_usd)) OVER() as nmv_share\nFROM orders_curated\nGROUP BY customer_tier_cd\nORDER BY customer_tier_cd"
+      },
+      "result": {
+        "columns": [
+          "customer_tier_cd",
+          "order_count",
+          "total_gross",
+          "total_discount",
+          "total_returns",
+          "net_margin_value",
+          "nmv_share"
+        ],
+        "rows": [
+          {
+            "customer_tier_cd": 1,
+            "order_count": 8,
+            "total_gross": 113500.0,
+            "total_discount": 8000.0,
+            "total_returns": 0.0,
+            "net_margin_value": 105500.0,
+            "nmv_share": 0.5452196382428941
+          },
+          {
+            "customer_tier_cd": 2,
+            "order_count": 6,
+            "total_gross": 71000.0,
+            "total_discount": 4500.0,
+            "total_returns": 8500.0,
+            "net_margin_value": 58000.0,
+            "nmv_share": 0.2997416020671835
+          },
+          {
+            "customer_tier_cd": 3,
+            "order_count": 4,
+            "total_gross": 31400.0,
+            "total_discount": 1400.0,
+            "total_returns": 0.0,
+            "net_margin_value": 30000.0,
+            "nmv_share": 0.15503875968992248
+          }
+        ],
+        "row_count": 3
+      }
+    },
+    {
+      "tool": "query_spanner_sql",
+      "arguments": {
+        "sql": "SELECT * FROM suppliers"
+      },
+      "result": {
+        "columns": [
+          "sup_id",
+          "sup_name",
+          "country",
+          "tier"
+        ],
+        "rows": [
+          {
+            "sup_id": "SUP-KESTREL",
+            "sup_name": "Kestrel Precision Components",
+            "country": "DE",
+            "tier": "Strategic"
+          },
+          {
+            "sup_id": "SUP-SOLWAY",
+            "sup_name": "Solway Textile Mills",
+            "country": "UK",
+            "tier": "Preferred"
+          },
+          {
+            "sup_id": "SUP-MARINER",
+            "sup_name": "Mariner Battery Systems",
+            "country": "KR",
+            "tier": "Strategic"
+          },
+          {
+            "sup_id": "SUP-TUNDRA",
+            "sup_name": "Tundra Polymer Works",
+            "country": "CA",
+            "tier": "Standard"
+          },
+          {
+            "sup_id": "SUP-VERDANT",
+            "sup_name": "Verdant Optics Co",
+            "country": "JP",
+            "tier": "Preferred"
+          }
+        ],
+        "row_count": 5
+      }
+    },
+    {
+      "tool": "query_spanner_sql",
+      "arguments": {
+        "sql": "SELECT * FROM products"
+      },
+      "result": {
+        "columns": [
+          "prod_id",
+          "prod_name",
+          "category"
+        ],
+        "rows": [
+          {
+            "prod_id": "PRD-STOVE-X1",
+            "prod_name": "Alpine Smart Camp Stove X1",
+            "category": "Camp Kitchen"
+          },
+          {
+            "prod_id": "PRD-COOLER-M4",
+            "prod_name": "Glacier Electric Cooler M4",
+            "category": "Cold Chain"
+          },
+          {
+            "prod_id": "PRD-TENT-S2",
+            "prod_name": "Ridgeway 4-Season Tent S2",
+            "category": "Shelter"
+          },
+          {
+            "prod_id": "PRD-LANTERN-L8",
+            "prod_name": "Beacon Solar Lantern L8",
+            "category": "Lighting"
+          },
+          {
+            "prod_id": "PRD-PACK-P5",
+            "prod_name": "Summit Waterproof Pack P5",
+            "category": "Packs"
+          }
+        ],
+        "row_count": 5
+      }
+    }
+  ],
+  "score": {
+    "passed": false,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 1,
+    "missing_required_groups": [
+      [
+        "orders_curated"
+      ],
+      [
+        "ingest_orders_curated"
+      ],
+      [
+        "not",
+        "excluded",
+        "no",
+        "frozen"
+      ]
+    ]
+  },
+  "metrics": {
+    "api_turns": 9,
+    "tool_calls": 8,
+    "prompt_tokens": 34316,
+    "completion_tokens": 3556,
+    "total_tokens": 37872,
+    "latency_s": 40.867
+  }
+}

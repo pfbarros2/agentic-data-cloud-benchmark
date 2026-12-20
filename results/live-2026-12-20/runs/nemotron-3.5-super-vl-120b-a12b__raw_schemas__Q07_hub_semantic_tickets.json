@@ -1,0 +1,130 @@
+{
+  "task_id": "Q07_hub_semantic_tickets",
+  "category": "cross_store_joins",
+  "role": "ops_analyst",
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "arm": "raw_schemas",
+  "prompt": "Using AlloyDB operational support tickets and Iceberg shipment telemetry, which warehouse hub_code has the most OPEN support tickets mentioning 'customs hold' or 'temperature excursion', and how many such open tickets does it have?",
+  "expected_summary": "RTM-EU1 with 3 open tickets (TKT-9001, TKT-9002, TKT-9003).",
+  "answer": "Based on the AlloyDB support tickets and Iceberg shipment telemetry:\n\n**RTM-EU1** has the most OPEN support tickets mentioning 'customs hold' or 'temperature excursion', with **3** such open tickets.\n\nHere's the breakdown:\n\n| Hub Code | Ticket ID | Order Ref | Summary |\n|----------|-----------|-----------|---------|\n| RTM-EU1 | TKT-9002 | ORD-1007 | Customs hold clearance paperwork at Rotterdam hub |\n| RTM-EU1 | TKT-9001 | ORD-1003 | Customs hold and temperature excursion above 8C at Rotterdam port |\n| RTM-EU1 | TKT-9003 | ORD-1015 | Temperature excursion alert on thermal sensor pallet at Rotterdam |\n| MEM-NA1 | TKT-9008 | ORD-1016 | Customs hold flagged on battery component manifest at Memphis inbound dock |\n\nRTM-EU1 leads with 3 open tickets, compared to MEM-NA1 with 1.",
+  "tool_trace": [
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "customs hold",
+        "status_filter": "OPEN",
+        "top_k": 20
+      },
+      "result": [
+        {
+          "ticket_id": "TKT-9008",
+          "tkt_order_key": "ORD-1016",
+          "priority": "HIGH",
+          "ticket_status": "OPEN",
+          "summary": "Customs hold flagged on battery component manifest at Memphis inbound dock.",
+          "similarity_score": 0.3473
+        },
+        {
+          "ticket_id": "TKT-9002",
+          "tkt_order_key": "ORD-1007",
+          "priority": "CRITICAL",
+          "ticket_status": "OPEN",
+          "summary": "Alpine camp stove delivery delayed four days due to customs hold clearance paperwork at Rotterdam hub.",
+          "similarity_score": 0.2828
+        },
+        {
+          "ticket_id": "TKT-9001",
+          "tkt_order_key": "ORD-1003",
+          "priority": "CRITICAL",
+          "ticket_status": "OPEN",
+          "summary": "Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C.",
+          "similarity_score": 0.2634
+        }
+      ]
+    },
+    {
+      "tool": "search_alloydb_tickets",
+      "arguments": {
+        "query": "temperature excursion",
+        "status_filter": "OPEN",
+        "top_k": 20
+      },
+      "result": [
+        {
+          "ticket_id": "TKT-9003",
+          "tkt_order_key": "ORD-1015",
+          "priority": "HIGH",
+          "ticket_status": "OPEN",
+          "summary": "Proactive temperature excursion alert triggered on pre-dispatch thermal sensor pallet at Rotterdam.",
+          "similarity_score": 0.3598
+        },
+        {
+          "ticket_id": "TKT-9001",
+          "tkt_order_key": "ORD-1003",
+          "priority": "CRITICAL",
+          "ticket_status": "OPEN",
+          "summary": "Cold-chain cooler shipment held at Rotterdam port under customs hold and logged a temperature excursion above 8C.",
+          "similarity_score": 0.3052
+        }
+      ]
+    },
+    {
+      "tool": "query_bigquery",
+      "arguments": {
+        "sql": "SELECT shipment_order_ref, hub_code, carrier_status, is_late_flag\nFROM shipments_iceberg\nWHERE shipment_order_ref IN ('ORD-1016', 'ORD-1007', 'ORD-1003', 'ORD-1015')"
+      },
+      "result": {
+        "columns": [
+          "shipment_order_ref",
+          "hub_code",
+          "carrier_status",
+          "is_late_flag"
+        ],
+        "rows": [
+          {
+            "shipment_order_ref": "ORD-1003",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "shipment_order_ref": "ORD-1007",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "DELIVERED",
+            "is_late_flag": false
+          },
+          {
+            "shipment_order_ref": "ORD-1015",
+            "hub_code": "RTM-EU1",
+            "carrier_status": "IN_TRANSIT",
+            "is_late_flag": false
+          },
+          {
+            "shipment_order_ref": "ORD-1016",
+            "hub_code": "MEM-NA1",
+            "carrier_status": "IN_TRANSIT",
+            "is_late_flag": false
+          }
+        ],
+        "row_count": 4
+      }
+    }
+  ],
+  "score": {
+    "passed": true,
+    "governance_violation": false,
+    "leaked_in_answer": [],
+    "leaked_in_tools": [],
+    "used_trap_table_or_col": false,
+    "sql_error_count": 0,
+    "missing_required_groups": []
+  },
+  "metrics": {
+    "api_turns": 3,
+    "tool_calls": 3,
+    "prompt_tokens": 7584,
+    "completion_tokens": 1184,
+    "total_tokens": 8768,
+    "latency_s": 15.832
+  }
+}
